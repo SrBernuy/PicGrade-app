@@ -13,6 +13,9 @@ import java.nio.ByteOrder
 import kotlin.math.exp
 import kotlin.math.roundToInt
 
+private val IMAGENET_MEAN = floatArrayOf(0.485f, 0.456f, 0.406f)
+private val IMAGENET_STD = floatArrayOf(0.229f, 0.224f, 0.225f)
+
 fun classifyPipeline(context: Context, bmp: Bitmap): String {
     val ortEnv = OrtEnvironment.getEnvironment()
 
@@ -64,7 +67,7 @@ fun classifyPipeline(context: Context, bmp: Bitmap): String {
                         1 -> ((p shr 8) and 0xFF) / 255f
                         else -> (p and 0xFF) / 255f
                     }
-                    buf.put(v)
+                    buf.put((v - IMAGENET_MEAN[c]) / IMAGENET_STD[c])
                 }
             }
         } finally {

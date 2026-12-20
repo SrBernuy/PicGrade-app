@@ -279,18 +279,18 @@ The model is exported to ONNX in 32-bit floating point and takes about 470 MB. Q
 
 For each image, the app:
 
-1. Decodes it at reduced size and scales it to 428 × 428.
+1. Decodes it at reduced size, scales it to 428 × 428 and applies the ImageNet normalization.
 2. Runs the model five times and reads a different head from each run.
 3. Applies softmax and the thresholds.
 4. Keeps the most probable label. `Brillo` is chosen only when no other label passes its threshold.
 
 Each classification pass covers the 30 most recent images, in batches of two.
 
-### 5.7 Differences between training and the app
+### 5.7 Effect of input normalization
 
-Preparing this report brought up a mismatch: **the app does not apply the ImageNet normalization used in training**. The comparison below uses the app's thresholds.
+Preparing this report brought up a mismatch: the original app did not apply the ImageNet normalization used in training. **This has since been fixed.** The comparison below uses the app's thresholds.
 
-| Label | F1 with normalization | F1 without it (current app) |
+| Label | F1 with normalization | F1 without it (original app) |
 |---|---:|---:|
 | `Apuntes` | 0.988 | 0.944 |
 | `Brillo` | 0.857 | 0.725 |
@@ -299,7 +299,7 @@ Preparing this report brought up a mismatch: **the app does not apply the ImageN
 | `Borrosa` | 0.910 | 0.748 |
 | **Mean** | **0.899** | **0.817** |
 
-The largest losses are extra false positives in `Brillo` and missed photos in `Borrosa`. Restoring normalization is a small change and the clearest available improvement.
+Without normalization, the largest losses were extra false positives in `Brillo` and missed photos in `Borrosa`.
 
 ### 5.8 Checking the published file
 
@@ -314,7 +314,9 @@ The export left the random layers active, so the ONNX file gives slightly differ
 | `Borrosa` | 0.918 | 0.744 |
 | **Mean** | **0.899** | **0.827** |
 
-The exported model matches the original on average, and the effect of normalization is confirmed. `Dedo` is the exception: it scores higher without normalization in this run, with only 30 positive images. These tests ran on a computer with the app's input size, not inside the app.
+The exported model matches the original on average, and the effect of normalization is confirmed. `Dedo` is the exception: it scores higher without normalization in this run, with only 30 positive images. These tests ran on a computer with the app's input size.
+
+The corrected classification code was then run on an Android emulator with 40 validation images, eight per label, each with a single condition. It returned the expected label for 37 of them.
 
 The original design averaged 30 passes to estimate uncertainty. The app does not do this: it uses a single prediction per label.
 
@@ -422,7 +424,6 @@ These were manual functional tests. Inference time, memory and battery use were 
 
 | Limitation | Effect | Possible solution |
 |---|---|---|
-| The app skips input normalization | Mean F1 falls from 0.90 to about 0.82 on validation | Normalize as in training |
 | The model runs five times per image | Classification is slow | Read all five heads from one run |
 | The model is created again for every image | Adds loading time | Reuse the ONNX Runtime session |
 | The classifier takes about 470 MB | Very large app | Quantize, or distill into a smaller backbone |
@@ -434,7 +435,7 @@ These were manual functional tests. Inference time, memory and battery use were 
 
 ## 10. Future work
 
-- Fix the differences between training and deployment described above.
+- Fix the remaining differences between training and deployment described above.
 - Reduce the classifier's size and time per image.
 - Process the full gallery and allow deleting in bulk.
 - Add categories and calibrate the thresholds with more varied data.
