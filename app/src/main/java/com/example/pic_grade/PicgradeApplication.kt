@@ -66,6 +66,14 @@ class PicgradeApplication : Application() {
 
         registerActivityLifecycleCallbacks(activityLifecycleCallbacks)
 
+        currentLanguage = runBlocking {
+            try {
+                getLanguageFlow().first()
+            } catch (e: Exception) {
+                Log.e(TAG, "Error loading language, defaulting to Spanish: ${e.message}")
+                "es"
+            }
+        }
         setupLocale()
 
         val config = WorkConfiguration.Builder()
@@ -73,30 +81,6 @@ class PicgradeApplication : Application() {
             .build()
 
         androidx.work.WorkManager.initialize(this, config)
-    }
-
-    override fun attachBaseContext(base: Context) {
-        val language = runBlocking {
-            try {
-                val lang = base.getLanguageFlow().first()
-                Log.d(TAG, "Language loaded from DataStore: $lang")
-                lang
-            } catch (e: Exception) {
-                Log.e(TAG, "Error loading language, defaulting to Spanish: ${e.message}")
-                "es"
-            }
-        }
-
-        currentLanguage = language
-
-        val locale = Locale(language)
-        Locale.setDefault(locale)
-
-        val config = Configuration(base.resources.configuration)
-        config.setLocale(locale)
-
-        val context = base.createConfigurationContext(config)
-        super.attachBaseContext(context)
     }
 
     private fun setupLocale() {
