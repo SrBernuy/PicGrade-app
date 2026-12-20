@@ -144,7 +144,8 @@ fun FoldersScreen(
 
     var isClassifying by remember { mutableStateOf(false) }
     var classificationProgress by remember { mutableStateOf(0f) }
-    var progressMessage by remember { mutableStateOf("") }
+    var classifiedCount by remember { mutableStateOf(0) }
+    var classificationTotal by remember { mutableStateOf(0) }
 
     val specialFolders = remember {
         listOf(
@@ -205,7 +206,7 @@ fun FoldersScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = selectedFolder ?: stringResource(R.string.folders),
+                        text = selectedFolder?.let { folderDisplayName(it) } ?: stringResource(R.string.folders),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -286,9 +287,9 @@ fun FoldersScreen(
                             snackbarHostState = snackbarHostState,
                             imageRepository = imageRepository,
                             onClassificationStart = { isClassifying = true; classificationProgress = 0f },
-                            onProgressUpdate = { current, total, message ->
-                                classificationProgress = current.toFloat() / total.toFloat()
-                                progressMessage = message
+                            onProgressUpdate = { current, total ->
+                                classificationProgress = if (total > 0) current.toFloat() / total else 0f
+                                classifiedCount = current; classificationTotal = total
                             },
                             onClassificationComplete = {
                                 coroutineScope.launch {
@@ -400,7 +401,7 @@ fun FoldersScreen(
 
                         Spacer(modifier = Modifier.height(16.dp))
 
-                        if (progressMessage.isNotEmpty()) {
+                        if (classificationTotal > 0) {
                             Card(
                                 shape = RoundedCornerShape(12.dp),
                                 colors = CardDefaults.cardColors(
@@ -411,7 +412,12 @@ fun FoldersScreen(
                                     .fillMaxWidth(0.8f)
                             ) {
                                 Text(
-                                    text = progressMessage,
+                                    text = stringResource(
+                                        R.string.classification_progress,
+                                        classifiedCount,
+                                        classificationTotal,
+                                        (classificationProgress * 100).toInt()
+                                    ),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center,
@@ -538,9 +544,9 @@ fun FoldersScreen(
                                             snackbarHostState = snackbarHostState,
                                             imageRepository = imageRepository,
                                             onClassificationStart = { isClassifying = true; classificationProgress = 0f },
-                                            onProgressUpdate = { current, total, message ->
-                                                classificationProgress = current.toFloat() / total.toFloat()
-                                                progressMessage = message
+                                            onProgressUpdate = { current, total ->
+                                                classificationProgress = if (total > 0) current.toFloat() / total else 0f
+                                                classifiedCount = current; classificationTotal = total
                                             },
                                             onClassificationComplete = {
                                                 coroutineScope.launch {
@@ -691,7 +697,7 @@ fun FoldersScreen(
                                     tint = MaterialTheme.colorScheme.primary
                                 )
                                 Text(
-                                    text = "Estas imágenes no encajan en ninguna categoría específica",
+                                    text = stringResource(R.string.unclassified_hint),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -798,7 +804,7 @@ private fun startClassification(
     snackbarHostState: SnackbarHostState,
     imageRepository: ImageRepository,
     onClassificationStart: () -> Unit,
-    onProgressUpdate: (Int, Int, String) -> Unit,
+    onProgressUpdate: (Int, Int) -> Unit,
     onClassificationComplete: () -> Unit,
     onClassificationError: () -> Unit
 ) {
@@ -825,10 +831,9 @@ private fun startClassification(
                         WorkInfo.State.RUNNING -> {
                             val progress = workInfo.progress
                             val current = progress.getInt(ImageProcessingWorker.PROGRESS_CURRENT, 0)
-                            val total = progress.getInt(ImageProcessingWorker.PROGRESS_TOTAL, 1)
-                            val message = progress.getString(ImageProcessingWorker.PROGRESS_MESSAGE) ?: ""
+                            val total = progress.getInt(ImageProcessingWorker.PROGRESS_TOTAL, 0)
 
-                            onProgressUpdate(current, total, message)
+                            onProgressUpdate(current, total)
                         }
                         WorkInfo.State.SUCCEEDED -> {
                             onClassificationComplete()
@@ -1027,7 +1032,7 @@ fun FolderCard(
                     .padding(horizontal = 16.dp)
             ) {
                 Text(
-                    text = folder.name,
+                    text = folderDisplayName(folder.name),
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1056,6 +1061,19 @@ fun FolderCard(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun folderDisplayName(folderName: String): String {
+    return when (folderName) {
+        "Apuntes" -> stringResource(R.string.category_notes)
+        "Brillo" -> stringResource(R.string.category_bright)
+        "Oscuro" -> stringResource(R.string.category_dark)
+        "Dedo" -> stringResource(R.string.category_finger)
+        "Borrosa" -> stringResource(R.string.category_blurry)
+        "Unclassified" -> stringResource(R.string.category_unclassified)
+        else -> folderName
     }
 }
 

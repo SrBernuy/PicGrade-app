@@ -174,8 +174,8 @@ class MainActivity : ComponentActivity() {
                             LaunchedEffect(Unit) {
                                 delay(500)
                                 snackbarHostState.showSnackbar(
-                                    message = "Storage access is required",
-                                    actionLabel = "Grant"
+                                    message = context.getString(R.string.storage_access_required),
+                                    actionLabel = context.getString(R.string.grant)
                                 )
 
                                 val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
@@ -197,12 +197,7 @@ class MainActivity : ComponentActivity() {
 
                     val permissionsState = rememberMultiplePermissionsState(
                         permissions = listOf(
-                            Manifest.permission.READ_EXTERNAL_STORAGE,
-                            Manifest.permission.WRITE_EXTERNAL_STORAGE,
-                            Manifest.permission.READ_MEDIA_IMAGES,
-                            Manifest.permission.ACCESS_MEDIA_LOCATION,
-                            Manifest.permission.MANAGE_DOCUMENTS,
-                            Manifest.permission.CAMERA
+                            Manifest.permission.READ_MEDIA_IMAGES
                         )
                     )
 

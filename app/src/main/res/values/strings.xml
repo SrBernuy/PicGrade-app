@@ -121,7 +121,7 @@
     <string name="no_valid_images">The images could not be processed</string>
     <string name="select_start_date">Select start date</string>
     <string name="select_end_date">Select end date</string>
-    <string name="try_different_dates">Try to select different data range</string>
+    <string name="try_different_dates">Try selecting a different date range</string>
     <string name="change_dates">Change dates</string>
     <string name="start">Start</string>
     <string name="end">End</string>
@@ -146,4 +146,27 @@
     <string name="next">Next</string>
     <string name="skip">Skip</string>
 
+    <string name="classification_progress">Classified %1$d of %2$d (%3$d%%)</string>
+    <string name="unclassified_hint">These images do not fit any specific category</string>
+    <string name="category_notes">Notes</string>
+    <string name="category_bright">Overexposed</string>
+    <string name="category_dark">Dark</string>
+    <string name="category_finger">Finger</string>
+    <string name="category_blurry">Blurry</string>
+    <string name="category_unclassified">Unclassified</string>
+    <string name="storage_access_required">Storage access is required</string>
+    <string name="grant">Grant</string>
+    <string name="generic_error">Oops! Something went wrong</string>
+    <string name="success">Success!</string>
+    <string name="unknown_date">Unknown date</string>
+    <string name="model_load_error">The enhancement models could not be loaded</string>
+    <string name="model_unavailable">The selected model is not available</string>
+    <string name="upscale_error">The image could not be enhanced</string>
+    <string name="save_image_error">The image could not be saved</string>
+    <string name="cd_keep">Keep</string>
+    <string name="cd_upscale">Enhance</string>
+    <string name="cd_swipe_delete">Swipe left to delete</string>
+    <string name="cd_swipe_keep">Swipe right to keep</string>
+    <string name="cd_swipe_upscale">Swipe up to enhance</string>
+    <string name="cd_current_image">Current image</string>
 </resources>

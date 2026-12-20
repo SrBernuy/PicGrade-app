@@ -187,7 +187,7 @@ fun UpscalerScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.ArrowBack,
-                        contentDescription = "Back to image selection",
+                        contentDescription = stringResource(R.string.cd_back),
                         tint = MaterialTheme.colorScheme.primary
                     )
                 }
@@ -256,7 +256,7 @@ fun UpscalerScreen(
 
                 ErrorCard(
                     visible = state.modelLoadingError != null && state.selectedImageUri != null && state.upscaledImageUri == null,
-                    errorMessage = state.modelLoadingError ?: stringResource(R.string.unknown_error)
+                    errorMessage = stringResource(state.modelLoadingError ?: R.string.unknown_error)
                 )
 
                 MainActionButton(

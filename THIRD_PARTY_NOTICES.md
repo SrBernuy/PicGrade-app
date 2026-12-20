@@ -76,4 +76,4 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Libraries
 
-Gradle downloads the dependencies declared in `app/build.gradle.kts` (AndroidX, Jetpack Compose, ONNX Runtime, PyTorch Android, TensorFlow Lite, Coil, Lottie, Accompanist, Landscapist and others). Each one is covered by its own license.
+Gradle downloads the dependencies declared in `app/build.gradle.kts` (AndroidX, Jetpack Compose, ONNX Runtime, Coil, Lottie, Accompanist and others). Each one is covered by its own license.

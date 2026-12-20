@@ -9,8 +9,10 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.pic_grade.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -43,7 +45,7 @@ data class UpscalerState(
     val upscalerMode: UpscalerMode = UpscalerMode.PROFESIONAL,
     val imageOrientation: ImageOrientation = ImageOrientation.VERTICAL,
     val aspectRatio: Float = 1.0f,
-    val modelLoadingError: String? = null
+    @StringRes val modelLoadingError: Int? = null
 )
 
 class UpscalerViewModel : ViewModel() {
@@ -65,7 +67,7 @@ class UpscalerViewModel : ViewModel() {
                         ESRGANModel(context, ESRGANModel.MODEL_PRO)
                     } catch (e: Exception) {
                         Log.e(TAG, "Error initializing professional model: ${e.message}", e)
-                        updateError("Error al cargar modelo profesional. ${e.message?.take(50)}")
+                        updateError(R.string.model_load_error)
                         null
                     }
                 }
@@ -75,7 +77,7 @@ class UpscalerViewModel : ViewModel() {
                         ESRGANModel(context, ESRGANModel.MODEL_LITE)
                     } catch (e: Exception) {
                         Log.e(TAG, "Error initializing own model: ${e.message}", e)
-                        updateError("Error al cargar modelo propio. ${e.message?.take(50)}")
+                        updateError(R.string.model_load_error)
                         null
                     }
                 }
@@ -90,7 +92,7 @@ class UpscalerViewModel : ViewModel() {
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Error general inicializando modelos: ${e.message}", e)
-                updateError("Error iniciando modelos: ${e.message?.take(80)}")
+                updateError(R.string.model_load_error)
             }
         }
     }
@@ -119,7 +121,7 @@ class UpscalerViewModel : ViewModel() {
                 }
 
                 if (options.outWidth <= 0 || options.outHeight <= 0) {
-                    throw IOException("Dimensiones inválidas: ${options.outWidth}x${options.outHeight}")
+                    throw IOException("Invalid dimensions: ${options.outWidth}x${options.outHeight}")
                 }
 
                 val width = options.outWidth.toFloat()
@@ -151,7 +153,7 @@ class UpscalerViewModel : ViewModel() {
             _state.update { it.copy(upscalerMode = mode) }
             Log.d(TAG, "Modo upscaler cambiado a: $mode")
         } else {
-            updateError("El modelo ${mode.name.lowercase()} no está disponible")
+            updateError(R.string.model_unavailable)
         }
     }
 
@@ -168,7 +170,7 @@ class UpscalerViewModel : ViewModel() {
         }
 
         if (modeloSeleccionado == null) {
-            updateError("El modelo seleccionado no está disponible")
+            updateError(R.string.model_unavailable)
             return
         }
 
@@ -177,7 +179,7 @@ class UpscalerViewModel : ViewModel() {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val bitmap = loadBitmapEfficiently(context, currentUri)
-                    ?: throw IOException("No se pudo cargar la imagen")
+                    ?: throw IOException("Could not load the image")
 
                 val startTime = System.currentTimeMillis()
                 val outputBitmap = modeloSeleccionado.upscale(bitmap)
@@ -197,7 +199,7 @@ class UpscalerViewModel : ViewModel() {
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Error during upscaling: ${e.message}", e)
-                updateError("Error al procesar: ${e.message?.take(80)}")
+                updateError(R.string.upscale_error)
                 _state.update { it.copy(isProcessing = false) }
             }
         }
@@ -209,14 +211,14 @@ class UpscalerViewModel : ViewModel() {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val bitmap = loadBitmapEfficiently(context, upscaledUri)
-                    ?: throw IOException("Error al cargar imagen para guardar")
+                    ?: throw IOException("Could not load the image to save")
 
                 saveImageToGallery(context, bitmap, "PicGrade_Upscaled")
 
                 bitmap.recycle()
             } catch (e: Exception) {
                 Log.e(TAG, "Error saving image: ${e.message}", e)
-                updateError("Error al guardar imagen: ${e.message?.take(80)}")
+                updateError(R.string.save_image_error)
             }
         }
     }
@@ -229,7 +231,7 @@ class UpscalerViewModel : ViewModel() {
         _state.value = UpscalerState()
     }
 
-    private fun updateError(message: String?) {
+    private fun updateError(@StringRes message: Int) {
         viewModelScope.launch(Dispatchers.Main) {
             _state.update { it.copy(modelLoadingError = message) }
         }

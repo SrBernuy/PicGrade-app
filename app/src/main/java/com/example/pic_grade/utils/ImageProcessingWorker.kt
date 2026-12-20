@@ -40,7 +40,6 @@ class ImageProcessingWorker(
 
         const val PROGRESS_CURRENT = "progress_current"
         const val PROGRESS_TOTAL = "progress_total"
-        const val PROGRESS_MESSAGE = "progress_message"
 
         const val TASK_FIND_DUPLICATES = "find_duplicates"
         const val TASK_CLASSIFY_IMAGES = "classify_images"
@@ -75,11 +74,10 @@ class ImageProcessingWorker(
         }
     }
 
-    private suspend fun reportProgress(current: Int, total: Int, message: String = "") {
+    private suspend fun reportProgress(current: Int, total: Int) {
         val progress = workDataOf(
             PROGRESS_CURRENT to current,
-            PROGRESS_TOTAL to total,
-            PROGRESS_MESSAGE to message
+            PROGRESS_TOTAL to total
         )
         setProgress(progress)
     }
@@ -111,7 +109,7 @@ class ImageProcessingWorker(
                 return Result.success()
             }
 
-            reportProgress(0, imageUris.size, "Starting duplicate detection...")
+            reportProgress(0, imageUris.size)
 
             val duplicateDetector = DuplicateDetector(applicationContext)
             val duplicateGroups = duplicateDetector.findDuplicates(imageUris)
@@ -120,7 +118,7 @@ class ImageProcessingWorker(
 
             saveDuplicateResults(duplicateGroups)
 
-            reportProgress(imageUris.size, imageUris.size, "Duplicate detection complete")
+            reportProgress(imageUris.size, imageUris.size)
 
             return Result.success()
         } catch (e: Exception) {
@@ -169,7 +167,7 @@ class ImageProcessingWorker(
             val maxImages = 30
             val imageUris = getDeviceImages().take(maxImages)
 
-            reportProgress(0, imageUris.size, "Iniciando clasificación (0%)...")
+            reportProgress(0, imageUris.size)
 
             var processed = 0
 
@@ -230,19 +228,14 @@ class ImageProcessingWorker(
 
                     moveImageToFolder(uri, categoria)
 
-                    val porcentaje = (processed * 100) / imageUris.size
-                    reportProgress(
-                        processed,
-                        imageUris.size,
-                        "Clasificadas $processed de ${imageUris.size} ($porcentaje%)"
-                    )
+                    reportProgress(processed, imageUris.size)
                 }
 
                 cleanupMemory()
             }
 
             saveClassificationResults(classificationResults.mapValues { it.value.toList() })
-            reportProgress(imageUris.size, imageUris.size, "Clasificación completa (100%)")
+            reportProgress(imageUris.size, imageUris.size)
 
             cleanupMemory()
 

@@ -147,4 +147,27 @@
     <string name="next">Siguiente</string>
     <string name="skip">Omitir</string>
 
+    <string name="classification_progress">Clasificadas %1$d de %2$d (%3$d%%)</string>
+    <string name="unclassified_hint">Estas imágenes no encajan en ninguna categoría específica</string>
+    <string name="category_notes">Apuntes</string>
+    <string name="category_bright">Brillo</string>
+    <string name="category_dark">Oscuro</string>
+    <string name="category_finger">Dedo</string>
+    <string name="category_blurry">Borrosa</string>
+    <string name="category_unclassified">Sin clasificar</string>
+    <string name="storage_access_required">Se necesita acceso al almacenamiento</string>
+    <string name="grant">Permitir</string>
+    <string name="generic_error">¡Vaya! Algo ha salido mal</string>
+    <string name="success">¡Hecho!</string>
+    <string name="unknown_date">Fecha desconocida</string>
+    <string name="model_load_error">No se pudieron cargar los modelos de mejora</string>
+    <string name="model_unavailable">El modelo seleccionado no está disponible</string>
+    <string name="upscale_error">No se pudo mejorar la imagen</string>
+    <string name="save_image_error">No se pudo guardar la imagen</string>
+    <string name="cd_keep">Conservar</string>
+    <string name="cd_upscale">Mejorar</string>
+    <string name="cd_swipe_delete">Desliza a la izquierda para eliminar</string>
+    <string name="cd_swipe_keep">Desliza a la derecha para conservar</string>
+    <string name="cd_swipe_upscale">Desliza hacia arriba para mejorar</string>
+    <string name="cd_current_image">Imagen actual</string>
 </resources>

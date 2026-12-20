@@ -407,7 +407,7 @@ fun HomeScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Delete,
-                            contentDescription = "Delete",
+                            contentDescription = stringResource(R.string.cd_delete),
                             modifier = Modifier
                                 .size(44.dp)
                                 .scale(1f + (offsetX.absoluteValue / 500)),
@@ -478,7 +478,7 @@ fun HomeScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Done,
-                            contentDescription = "Keep",
+                            contentDescription = stringResource(R.string.cd_keep),
                             modifier = Modifier
                                 .size(44.dp)
                                 .scale(1f + (offsetX.absoluteValue / 500)),
@@ -551,7 +551,7 @@ fun HomeScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.AutoFixHigh,
-                            contentDescription = "Upscale",
+                            contentDescription = stringResource(R.string.cd_upscale),
                             modifier = Modifier
                                 .size(44.dp)
                                 .scale(1f + (offsetY.absoluteValue / 500)),
@@ -592,7 +592,7 @@ fun HomeScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Delete,
-                        contentDescription = "Swipe left to delete",
+                        contentDescription = stringResource(R.string.cd_swipe_delete),
                         modifier = Modifier
                             .size(32.dp)
                             .alpha(0.6f),
@@ -609,7 +609,7 @@ fun HomeScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Done,
-                        contentDescription = "Swipe right to keep",
+                        contentDescription = stringResource(R.string.cd_swipe_keep),
                         modifier = Modifier
                             .size(32.dp)
                             .alpha(0.6f),
@@ -626,7 +626,7 @@ fun HomeScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.AutoFixHigh,
-                        contentDescription = "Swipe up to upscale",
+                        contentDescription = stringResource(R.string.cd_swipe_upscale),
                         modifier = Modifier
                             .size(32.dp)
                             .alpha(0.6f),
@@ -818,7 +818,7 @@ fun HomeScreen(
                                         .memoryCachePolicy(CachePolicy.ENABLED)
                                         .diskCachePolicy(CachePolicy.ENABLED)
                                         .build(),
-                                    contentDescription = "Current Image",
+                                    contentDescription = stringResource(R.string.cd_current_image),
                                     modifier = Modifier.fillMaxSize(),
                                     contentScale = ContentScale.Fit,
                                     loading = {
@@ -894,7 +894,7 @@ fun HomeScreen(
                                                     SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
                                                         .format(Date(currentImageData?.date ?: 0))
                                                 } else {
-                                                    "Desconocida"
+                                                    context.getString(R.string.unknown_date)
                                                 }
                                             }
                                             Text(

@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.LottieCompositionSpec
@@ -356,7 +357,7 @@ fun PicgradeLottieLoading(
 fun PicgradeErrorAnimation(
     modifier: Modifier = Modifier,
     lottieResId: Int = R.raw.error_animation,
-    errorMessage: String = "Oops! Something went wrong",
+    errorMessage: String = stringResource(R.string.generic_error),
     onRetry: (() -> Unit)? = null
 ) {
     val composition by rememberLottieComposition(
@@ -401,7 +402,7 @@ fun PicgradeErrorAnimation(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Retry")
+                Text(stringResource(R.string.retry))
             }
         }
     }
@@ -430,7 +431,7 @@ fun PicgradeSuccessAnimation(
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = "Success!",
+            text = stringResource(R.string.success),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.tertiary
         )
