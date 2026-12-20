@@ -11,7 +11,7 @@ An Android app that cleans up, sorts and enhances your photo gallery with AI. Ev
 ## Features
 
 - **Swipe to review:** left to delete, right to keep, up to enhance.
-- **Classification:** finds notes, dark, overexposed, blurry and finger-covered photos. Each pass covers the 30 most recent images.
+- **Classification:** finds notes, dark, overexposed, blurry and finger-covered photos. The Classify button handles 100 photos at a time, and the rest of the gallery is classified while the phone is charging and not in use.
 - **Duplicates:** groups near-identical photos so you can choose which to delete.
 - **Date filter:** browse the photos from any period.
 - **×4 enhancement:** choose between a custom model and Real-ESRGAN, then compare before and after.

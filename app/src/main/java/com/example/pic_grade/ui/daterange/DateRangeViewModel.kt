@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.pic_grade.R
+import com.example.pic_grade.data.ImageFolderStore
 import com.example.pic_grade.data.ImageRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -167,9 +168,6 @@ class DateRangeViewModel(
 
             _state.update { it.copy(isLoading = true, error = null) }
 
-            val sharedPrefs = context.getSharedPreferences("image_folders", Context.MODE_PRIVATE)
-            val editor = sharedPrefs.edit()
-
             val imageIds = images.mapNotNull { uri ->
                 try {
                     ContentUris.parseId(uri).toString()
@@ -184,13 +182,19 @@ class DateRangeViewModel(
                 return false
             }
 
-            editor.putStringSet(folderName, imageIds)
-
-            imageIds.forEach { id ->
-                editor.putString(id, folderName)
+            synchronized(ImageFolderStore.lock) {
+                val sharedPrefs = context.getSharedPreferences("image_folders", Context.MODE_PRIVATE)
+                val editor = sharedPrefs.edit()
+                imageIds.groupBy { sharedPrefs.getString(it, null) }.forEach { (folder, ids) ->
+                    if (folder != null) {
+                        val current = sharedPrefs.getStringSet(folder, emptySet()).orEmpty()
+                        editor.putStringSet(folder, current - ids.toSet())
+                    }
+                }
+                editor.putStringSet(folderName, imageIds)
+                imageIds.forEach { editor.putString(it, folderName) }
+                editor.apply()
             }
-
-            editor.apply()
 
             val classPrefs = context.getSharedPreferences("image_classification", Context.MODE_PRIVATE)
             val homeImages = classPrefs.getStringSet("home_images", emptySet())?.toMutableSet() ?: mutableSetOf()

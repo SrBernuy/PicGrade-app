@@ -5,23 +5,34 @@ import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
 import android.provider.MediaStore
 import android.util.Log
 import androidx.annotation.RequiresApi
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.Data
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import com.example.pic_grade.data.ImageFolderStore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileNotFoundException
 import java.security.MessageDigest
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 import kotlin.math.min
 import android.content.ContentValues
 import android.content.ContentUris
@@ -44,9 +55,20 @@ class ImageProcessingWorker(
         const val TASK_FIND_DUPLICATES = "find_duplicates"
         const val TASK_CLASSIFY_IMAGES = "classify_images"
 
-        private val CLASSIFICATION_CATEGORIES = listOf("Apuntes", "Brillo", "Oscuro", "Dedo", "Borrosa", "Unclassified")
+        private val CLASSIFICATION_CATEGORIES = listOf("Apuntes", "Brillo", "Oscuro", "Dedo", "Borrosa")
+        private const val UNCLASSIFIED = "Unclassified"
 
         private const val BATCH_SIZE = 2
+        private const val MANUAL_BATCH_LIMIT = 100
+        private const val MAX_RUN_MILLIS = 8 * 60 * 1000L
+
+        private const val KEY_MAX_IMAGES = "max_images"
+        const val RESULT_REMAINING = "remaining"
+
+        private const val MANUAL_WORK = "classify_images"
+        private const val BACKGROUND_WORK = "classify_gallery_in_background"
+
+        private val classificationMutex = Mutex()
 
         fun scheduleFindDuplicates(context: Context) {
             val workRequest = OneTimeWorkRequestBuilder<ImageProcessingWorker>()
@@ -65,12 +87,29 @@ class ImageProcessingWorker(
                 .setInputData(
                     Data.Builder()
                         .putString(KEY_TASK_TYPE, TASK_CLASSIFY_IMAGES)
+                        .putInt(KEY_MAX_IMAGES, MANUAL_BATCH_LIMIT)
                         .build()
                 )
                 .build()
 
-            WorkManager.getInstance(context).enqueue(workRequest)
+            WorkManager.getInstance(context)
+                .enqueueUniqueWork(MANUAL_WORK, ExistingWorkPolicy.REPLACE, workRequest)
             return workRequest.id
+        }
+
+        fun scheduleBackgroundClassification(context: Context) {
+            val constraints = Constraints.Builder()
+                .setRequiresCharging(true)
+                .setRequiresDeviceIdle(true)
+                .build()
+
+            val workRequest = PeriodicWorkRequestBuilder<ImageProcessingWorker>(15, TimeUnit.MINUTES)
+                .setInputData(workDataOf(KEY_TASK_TYPE to TASK_CLASSIFY_IMAGES))
+                .setConstraints(constraints)
+                .build()
+
+            WorkManager.getInstance(context)
+                .enqueueUniquePeriodicWork(BACKGROUND_WORK, ExistingPeriodicWorkPolicy.UPDATE, workRequest)
         }
     }
 
@@ -88,12 +127,14 @@ class ImageProcessingWorker(
         return try {
             when (taskType) {
                 TASK_FIND_DUPLICATES -> findDuplicates()
-                TASK_CLASSIFY_IMAGES -> classifyImages()
+                TASK_CLASSIFY_IMAGES -> classifyImages(inputData.getInt(KEY_MAX_IMAGES, Int.MAX_VALUE))
                 else -> {
                     Log.e(TAG, "Unknown task type: $taskType")
                     Result.failure()
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "Error processing task $taskType", e)
             Result.failure(workDataOf("error" to e.localizedMessage))
@@ -157,94 +198,64 @@ class ImageProcessingWorker(
         }
     }
 
-    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    private suspend fun classifyImages(): Result = withContext(Dispatchers.IO) {
-        val classificationResults = CLASSIFICATION_CATEGORIES
-            .associateWith { mutableListOf<Uri>() }
-            .toMutableMap()
-        val classifier = PhotoClassifier(applicationContext)
-        try {
-            val maxImages = 30
-            val imageUris = getDeviceImages().take(maxImages)
-
-            reportProgress(0, imageUris.size)
-
+    private suspend fun classifyImages(maxImages: Int): Result = classificationMutex.withLock {
+        withContext(Dispatchers.IO) {
+            val store = ImageFolderStore(applicationContext)
+            val pending = store.pendingImages(getDeviceImages().map { ContentUris.parseId(it) })
+            val target = pending.take(maxImages)
             var processed = 0
 
-            for (batch in imageUris.chunked(BATCH_SIZE)) {
-                cleanupMemory()
+            if (target.isNotEmpty()) {
+                val deadline = SystemClock.elapsedRealtime() + MAX_RUN_MILLIS
+                reportProgress(0, target.size)
 
-                val results = coroutineScope {
-                    batch.map { uri ->
-                        async {
-                            var bmp: Bitmap? = null
-                            try {
-                                val source = ImageDecoder.createSource(applicationContext.contentResolver, uri)
+                PhotoClassifier(applicationContext).use { classifier ->
+                    classifier.load()
 
-                                val options = ImageDecoder.OnHeaderDecodedListener { decoder, _, _ ->
-                                    decoder.setTargetSampleSize(3)
-                                    decoder.setMemorySizePolicy(ImageDecoder.MEMORY_POLICY_LOW_RAM)
-                                    decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE)
-                                }
-                                bmp = ImageDecoder.decodeBitmap(source, options)
+                    for (batch in target.chunked(BATCH_SIZE)) {
+                        if (SystemClock.elapsedRealtime() >= deadline) break
+                        cleanupMemory()
 
-                                val etiquetaConConf = classifier.classify(bmp)
-
-                                Triple(uri, etiquetaConConf, null)
-                            } catch (e: Exception) {
-                                Log.e(TAG, "Error classifying image $uri", e)
-                                Triple(uri, null, e)
-                            } finally {
-                                bmp?.recycle()
-                                bmp = null
-                            }
+                        val results = coroutineScope {
+                            batch.map { id -> async { classifyImage(classifier, id)?.let { id to it } } }.awaitAll()
                         }
-                    }.awaitAll()
-                }
+                        store.saveClassification(results.filterNotNull().toMap())
 
-                results.forEach { (uri, etiqueta, error) ->
-                    processed++
-
-                    val categoria = if (error != null || etiqueta == null) {
-                        "Unclassified"
-                    } else {
-                        val rawLabel = etiqueta.substringBefore(" ").lowercase()
-
-                        when (rawLabel) {
-                            "apuntes", "apunte" -> "Apuntes"
-                            "brillo", "brillante" -> "Brillo"
-                            "oscuro", "oscura" -> "Oscuro"
-                            "dedo", "dedos" -> "Dedo"
-                            "borrosa", "blur" -> "Borrosa"
-                            "buena" -> "Unclassified"
-                            else -> {
-                                Log.w(TAG, "Unknown label: $rawLabel, assigning to Unclassified")
-                                "Unclassified"
-                            }
-                        }
+                        processed += batch.size
+                        reportProgress(processed, target.size)
                     }
-
-                    classificationResults[categoria]?.add(uri)
-
-                    moveImageToFolder(uri, categoria)
-
-                    reportProgress(processed, imageUris.size)
                 }
-
                 cleanupMemory()
             }
 
-            saveClassificationResults(classificationResults.mapValues { it.value.toList() })
-            reportProgress(imageUris.size, imageUris.size)
+            Result.success(workDataOf(RESULT_REMAINING to pending.size - processed))
+        }
+    }
 
-            cleanupMemory()
+    private fun classifyImage(classifier: PhotoClassifier, imageId: Long): String? {
+        val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, imageId)
+        var bitmap: Bitmap? = null
+        return try {
+            val source = ImageDecoder.createSource(applicationContext.contentResolver, uri)
+            bitmap = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                val shortSide = minOf(info.size.width, info.size.height)
+                decoder.setTargetSampleSize((shortSide / PhotoClassifier.INPUT_SIZE).coerceAtLeast(1))
+                decoder.setMemorySizePolicy(ImageDecoder.MEMORY_POLICY_LOW_RAM)
+                decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE)
+            }
 
-            Result.success()
+            val label = classifier.classify(bitmap).substringBefore(" ")
+            if (label in CLASSIFICATION_CATEGORIES) label else UNCLASSIFIED
+        } catch (e: FileNotFoundException) {
+            Log.w(TAG, "Image no longer available: $uri")
+            null
+        } catch (e: SecurityException) {
+            throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Classification error", e)
-            Result.failure(workDataOf("error" to e.localizedMessage))
+            Log.e(TAG, "Error classifying image $uri", e)
+            UNCLASSIFIED
         } finally {
-            classifier.close()
+            bitmap?.recycle()
         }
     }
 
@@ -295,29 +306,6 @@ class ImageProcessingWorker(
         return imageUris
     }
 
-    private fun saveClassificationResults(results: Map<String, List<Uri>>) {
-        try {
-            val sharedPrefs = applicationContext.getSharedPreferences("image_classification", Context.MODE_PRIVATE)
-            val folderPrefs = applicationContext.getSharedPreferences("image_folders", Context.MODE_PRIVATE)
-            val editor = sharedPrefs.edit()
-
-            editor.clear()
-
-            for ((category, uris) in results) {
-                val uriStrings = uris.map { it.toString() }.toSet()
-                editor.putStringSet(category, uriStrings)
-                Log.d(TAG, "Saving category $category with ${uriStrings.size} images")
-            }
-
-            val success = editor.commit()
-            if (!success) {
-                Log.e(TAG, "Error saving classification results")
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error saving classification results", e)
-        }
-    }
-
     private fun calculateMD5(file: File): String {
         return try {
             val digest = MessageDigest.getInstance("MD5")
@@ -334,50 +322,6 @@ class ImageProcessingWorker(
         } catch (e: Exception) {
             Log.e(TAG, "Error calculating MD5 hash", e)
             ""
-        }
-    }
-
-    private fun moveImageToFolder(uri: Uri, folderName: String): Boolean {
-        try {
-            val resolver = applicationContext.contentResolver
-
-            val projection = arrayOf(MediaStore.Images.Media._ID)
-            var imageId: Long = -1
-
-            resolver.query(uri, projection, null, null, null)?.use { cursor ->
-                if (cursor.moveToFirst()) {
-                    val idIndex = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
-                    imageId = cursor.getLong(idIndex)
-                }
-            }
-
-            if (imageId == -1L) {
-                Log.e(TAG, "Could not get image ID: $uri")
-                return false
-            }
-
-            val sharedPrefs = applicationContext.getSharedPreferences("image_folders", Context.MODE_PRIVATE)
-            val editor = sharedPrefs.edit()
-
-            editor.putString(imageId.toString(), folderName)
-
-            val folderImages = sharedPrefs.getStringSet(folderName, mutableSetOf()) ?: mutableSetOf()
-            val updatedFolderImages = folderImages.toMutableSet().apply {
-                add(imageId.toString())
-            }
-            editor.putStringSet(folderName, updatedFolderImages)
-
-            val success = editor.commit()
-            if (!success) {
-                Log.e(TAG, "Error saving image-folder association")
-                return false
-            }
-
-            Log.d(TAG, "Image $imageId assigned to folder $folderName")
-            return true
-        } catch (e: Exception) {
-            Log.e(TAG, "Error assigning image to folder $folderName", e)
-            return false
         }
     }
 }

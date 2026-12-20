@@ -279,12 +279,17 @@ The model is exported to ONNX in 32-bit floating point and takes about 470 MB. Q
 
 For each image, the app:
 
-1. Decodes it at reduced size, scales it to 428 × 428 and applies the ImageNet normalization.
+1. Decodes it at the smallest size that is still at least 428 pixels on its short side, scales it to 428 × 428 and applies the ImageNet normalization.
 2. Runs the model once and reads the five heads. The model is loaded once for the whole pass.
 3. Applies softmax and the thresholds.
 4. Keeps the most probable label. `Brillo` is chosen only when no other label passes its threshold.
 
-Each classification pass covers the 30 most recent images, in batches of two.
+Photos are processed in batches of two, starting with the most recent, and each result is saved as soon as it is ready:
+
+- **Classify button:** handles up to 100 photos that have not been classified yet, and shows its progress.
+- **Background:** every 15 minutes, while the phone is charging and idle, a task continues with the rest of the gallery and with new photos. Android stops it when the phone is picked up, and the next run continues where it left off.
+
+Each run stops after eight minutes to stay within Android's limits for background work. Photos that cannot be read are marked as unclassified.
 
 ### 5.7 Effect of input normalization
 

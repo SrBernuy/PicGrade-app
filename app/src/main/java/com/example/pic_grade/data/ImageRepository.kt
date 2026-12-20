@@ -84,41 +84,28 @@ class ImageRepository(private val context: Context) {
 
     suspend fun loadFolderImages() = withContext(Dispatchers.IO) {
         try {
-            val folderPrefs = context.getSharedPreferences("image_folders", Context.MODE_PRIVATE)
-            val classificationPrefs = context.getSharedPreferences("image_classification", Context.MODE_PRIVATE)
+            val existingIds = queryImageIds()
+            val tempFolderImages = mutableMapOf<String, List<Uri>>()
 
-            val tempFolderImages = mutableMapOf<String, MutableList<Uri>>()
+            synchronized(ImageFolderStore.lock) {
+                val folderPrefs = context.getSharedPreferences("image_folders", Context.MODE_PRIVATE)
+                val editor = folderPrefs.edit()
 
-            val allCategories = CLASSIFICATION_CATEGORIES + "Unclassified"
+                for (category in CLASSIFICATION_CATEGORIES + "Unclassified") {
+                    val imageIds = folderPrefs.getStringSet(category, emptySet()).orEmpty()
+                    val (present, missing) = imageIds.partition { existingIds.isEmpty() || it.toLong() in existingIds }
 
-            for (category in allCategories) {
-                val imageIds = folderPrefs.getStringSet(category, emptySet()) ?: emptySet()
-                val folderImageList = mutableListOf<Uri>()
-
-                for (imageId in imageIds) {
-                    try {
-                        val id = imageId.toLong()
-                        val contentUri = ContentUris.withAppendedId(
-                            MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
-
-                        if (doesImageExist(contentUri)) {
-                            folderImageList.add(contentUri)
-                        } else {
-                            val editor = folderPrefs.edit()
-                            val updatedSet = folderPrefs.getStringSet(category, emptySet())?.toMutableSet()
-                            updatedSet?.remove(imageId)
-                            editor.putStringSet(category, updatedSet)
-                            editor.remove(imageId)
-                            editor.apply()
+                    if (missing.isNotEmpty()) {
+                        editor.putStringSet(category, present.toSet())
+                        missing.forEach { editor.remove(it) }
+                    }
+                    if (present.isNotEmpty()) {
+                        tempFolderImages[category] = present.map {
+                            ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, it.toLong())
                         }
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Error converting ID to URI: $imageId", e)
                     }
                 }
-
-                if (folderImageList.isNotEmpty()) {
-                    tempFolderImages[category] = folderImageList
-                }
+                editor.apply()
             }
 
             _folderImages.value = tempFolderImages
@@ -131,39 +118,33 @@ class ImageRepository(private val context: Context) {
         }
     }
 
-    private fun doesImageExist(uri: Uri): Boolean {
-        return try {
-            context.contentResolver.query(uri, arrayOf(MediaStore.Images.Media._ID),
-                null, null, null)?.use { cursor ->
-                cursor.count > 0
-            } ?: false
-        } catch (e: Exception) {
-            false
+    private fun queryImageIds(): Set<Long> {
+        val ids = HashSet<Long>()
+        context.contentResolver.query(
+            MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+            arrayOf(MediaStore.Images.Media._ID), null, null, null
+        )?.use { cursor ->
+            while (cursor.moveToNext()) ids.add(cursor.getLong(0))
         }
+        return ids
     }
 
     suspend fun sendImagesToHome(folderName: String) = withContext(Dispatchers.IO) {
         try {
-            val folderPrefs = context.getSharedPreferences("image_folders", Context.MODE_PRIVATE)
-            val editor = folderPrefs.edit()
+            val imageIds = synchronized(ImageFolderStore.lock) {
+                val folderPrefs = context.getSharedPreferences("image_folders", Context.MODE_PRIVATE)
+                val ids = folderPrefs.getStringSet(folderName, emptySet()).orEmpty().toSet()
+                val editor = folderPrefs.edit()
 
-            val imageIds = folderPrefs.getStringSet(folderName, emptySet()) ?: emptySet()
-            if (imageIds.isEmpty()) return@withContext
-
-            val homeFolder = "Unclassified"
-            val homeImages = folderPrefs.getStringSet(homeFolder, emptySet())?.toMutableSet() ?: mutableSetOf()
-
-            for (imageId in imageIds) {
-                editor.putString(imageId, homeFolder)
-
-                homeImages.add(imageId)
+                val homeFolder = "Unclassified"
+                val homeImages = folderPrefs.getStringSet(homeFolder, emptySet()).orEmpty() + ids
+                ids.forEach { editor.putString(it, homeFolder) }
+                editor.putStringSet(homeFolder, homeImages)
+                editor.putStringSet(folderName, emptySet())
+                editor.apply()
+                ids
             }
-
-            editor.putStringSet(homeFolder, homeImages)
-
-            editor.putStringSet(folderName, emptySet())
-
-            editor.apply()
+            if (imageIds.isEmpty()) return@withContext
 
             val sharedPrefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val homeUriStrings = sharedPrefs.getStringSet(HOME_IMAGES_KEY, emptySet())?.toMutableSet() ?: mutableSetOf()

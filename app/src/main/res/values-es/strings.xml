@@ -170,4 +170,5 @@
     <string name="cd_swipe_keep">Desliza a la derecha para conservar</string>
     <string name="cd_swipe_upscale">Desliza hacia arriba para mejorar</string>
     <string name="cd_current_image">Imagen actual</string>
+    <string name="classification_remaining">Fotos pendientes de clasificar: %d. Se procesarán mientras el móvil esté cargando y sin usar.</string>
 </resources>

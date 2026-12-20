@@ -22,6 +22,10 @@ class PhotoClassifier(private val context: Context) : AutoCloseable {
     private val sessionDelegate = lazy { createSession() }
     private val session by sessionDelegate
 
+    fun load() {
+        session
+    }
+
     fun classify(bmp: Bitmap): String =
         preprocess(bmp).use { tensor ->
             session.run(mapOf(session.inputNames.first() to tensor)).use { outs ->
@@ -57,8 +61,8 @@ class PhotoClassifier(private val context: Context) : AutoCloseable {
     }
 
     private fun preprocess(image: Bitmap): OnnxTensor {
-        val targetW = 428
-        val targetH = 428
+        val targetW = INPUT_SIZE
+        val targetH = INPUT_SIZE
         val shape = longArrayOf(1, 3, targetH.toLong(), targetW.toLong())
         val buf = ByteBuffer.allocateDirect(4 * 3 * targetW * targetH)
             .order(ByteOrder.nativeOrder())
@@ -121,5 +125,9 @@ class PhotoClassifier(private val context: Context) : AutoCloseable {
             }
         }
         return "${chosen.first} (${(chosen.second * 100).roundToInt()}%)"
+    }
+
+    companion object {
+        const val INPUT_SIZE = 428
     }
 }

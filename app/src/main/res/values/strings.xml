@@ -169,4 +169,5 @@
     <string name="cd_swipe_keep">Swipe right to keep</string>
     <string name="cd_swipe_upscale">Swipe up to enhance</string>
     <string name="cd_current_image">Current image</string>
+    <string name="classification_remaining">Photos left to classify: %d. They will be processed while your phone is charging and not in use.</string>
 </resources>

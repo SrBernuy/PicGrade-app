@@ -2,6 +2,10 @@ package com.example.pic_grade.ui.home
 
 import android.graphics.BitmapFactory
 import android.net.Uri
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.runtime.toMutableStateList
+import android.content.Context
 import android.provider.MediaStore
 import android.text.format.Formatter
 import android.util.Log
@@ -120,6 +124,33 @@ data class ImageData(
     val date: Long = 0L
 )
 
+private fun loadImageData(context: Context, uri: Uri): ImageData {
+    return try {
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+
+        val width = options.outWidth.toFloat()
+        val height = options.outHeight.toFloat()
+        var fileSize = 0L
+        var fileDate = 0L
+
+        context.contentResolver.query(
+            uri,
+            arrayOf(MediaStore.Images.Media.SIZE, MediaStore.Images.Media.DATE_ADDED),
+            null, null, null
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                fileSize = cursor.getLong(0)
+                fileDate = cursor.getLong(1) * 1000
+            }
+        }
+
+        ImageData(uri, width / height, width > height, fileSize, fileDate)
+    } catch (e: Exception) {
+        ImageData(uri)
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
@@ -140,58 +171,16 @@ fun HomeScreen(
     val homeImagesFlow by imageRepository.homeImages.collectAsState()
 
     val imageDataList = remember(homeImagesFlow) {
-        mutableStateListOf<ImageData>().apply {
-            clear()
-
-            homeImagesFlow.forEach { uri ->
-                try {
-                    val inputStream = context.contentResolver.openInputStream(uri)
-                    val options = BitmapFactory.Options().apply {
-                        inJustDecodeBounds = true
-                    }
-                    BitmapFactory.decodeStream(inputStream, null, options)
-                    inputStream?.close()
-
-                    val width = options.outWidth.toFloat()
-                    val height = options.outHeight.toFloat()
-                    val aspectRatio = width / height
-                    val isHorizontal = width > height
-
-                    var fileSize = 0L
-                    var fileDate = 0L
-
-                    context.contentResolver.query(
-                        uri,
-                        arrayOf(MediaStore.Images.Media.SIZE, MediaStore.Images.Media.DATE_ADDED),
-                        null,
-                        null,
-                        null
-                    )?.use { cursor ->
-                        if (cursor.moveToFirst()) {
-                            val sizeIndex = cursor.getColumnIndex(MediaStore.Images.Media.SIZE)
-                            val dateIndex = cursor.getColumnIndex(MediaStore.Images.Media.DATE_ADDED)
-
-                            if (sizeIndex != -1) fileSize = cursor.getLong(sizeIndex)
-                            if (dateIndex != -1) fileDate = cursor.getLong(dateIndex) * 1000
-                        }
-                    }
-
-                    add(ImageData(uri, aspectRatio, isHorizontal, fileSize, fileDate))
-                } catch (e: Exception) {
-                    add(ImageData(uri))
-                }
-            }
-        }
+        homeImagesFlow.map { ImageData(it) }.toMutableStateList()
     }
 
     var currentIndex by remember { mutableIntStateOf(0) }
-    val currentImageData by remember(currentIndex, imageDataList) {
-        derivedStateOf {
-            if (imageDataList.isNotEmpty() && currentIndex < imageDataList.size) {
-                imageDataList[currentIndex]
-            } else {
-                null
-            }
+    val currentUri = imageDataList.getOrNull(currentIndex)?.uri
+    var currentImageData by remember(currentUri) { mutableStateOf(currentUri?.let { ImageData(it) }) }
+
+    LaunchedEffect(currentUri) {
+        currentUri?.let { uri ->
+            currentImageData = withContext(Dispatchers.IO) { loadImageData(context, uri) }
         }
     }
 
@@ -679,7 +668,7 @@ fun HomeScreen(
                             spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
                         )
                         .clip(RoundedCornerShape(20.dp))
-                        .pointerInput(Unit) {
+                        .pointerInput(currentUri, imageDataList) {
                             detectDragGestures(
                                 onDragStart = {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)

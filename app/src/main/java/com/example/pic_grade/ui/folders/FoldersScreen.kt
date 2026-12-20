@@ -291,11 +291,11 @@ fun FoldersScreen(
                                 classificationProgress = if (total > 0) current.toFloat() / total else 0f
                                 classifiedCount = current; classificationTotal = total
                             },
-                            onClassificationComplete = {
+                            onClassificationComplete = { remaining ->
                                 coroutineScope.launch {
                                     imageRepository.loadFolderImages()
                                     snackbarHostState.showSnackbar(
-                                        message = context.getString(R.string.classification_completed)
+                                        message = classificationSummary(context, remaining)
                                     )
                                     isClassifying = false
                                 }
@@ -548,11 +548,12 @@ fun FoldersScreen(
                                                 classificationProgress = if (total > 0) current.toFloat() / total else 0f
                                                 classifiedCount = current; classificationTotal = total
                                             },
-                                            onClassificationComplete = {
+                                            onClassificationComplete = { remaining ->
                                                 coroutineScope.launch {
                                                     imageRepository.loadFolderImages()
+                                                    isClassifying = false
                                                     snackbarHostState.showSnackbar(
-                                                        message = context.getString(R.string.classification_completed)
+                                                        message = classificationSummary(context, remaining)
                                                     )
                                                     isClassifying = false
                                                 }
@@ -805,23 +806,14 @@ private fun startClassification(
     imageRepository: ImageRepository,
     onClassificationStart: () -> Unit,
     onProgressUpdate: (Int, Int) -> Unit,
-    onClassificationComplete: () -> Unit,
+    onClassificationComplete: (Int) -> Unit,
     onClassificationError: () -> Unit
 ) {
     onClassificationStart()
 
     coroutineScope.launch {
         try {
-            val unclassifiedFolderExists = imageRepository.folderImages.value.containsKey("Unclassified")
-            if (unclassifiedFolderExists) {
-                try {
-                    Log.d("FoldersScreen", "Removing Unclassified folder before classifying")
-                    val sharedPrefs = context.getSharedPreferences("image_folders", Context.MODE_PRIVATE)
-                    sharedPrefs.edit().putStringSet("Unclassified", emptySet()).apply()                } catch (e: Exception) {
-                    Log.e("FoldersScreen", "Error removing Unclassified folder: ${e.message}")
-                }
-            }
-
+            ImageProcessingWorker.scheduleBackgroundClassification(context)
             val workRequestId = ImageProcessingWorker.scheduleClassifyImages(context)
 
             val workManager = WorkManager.getInstance(context)
@@ -836,7 +828,9 @@ private fun startClassification(
                             onProgressUpdate(current, total)
                         }
                         WorkInfo.State.SUCCEEDED -> {
-                            onClassificationComplete()
+                            onClassificationComplete(
+                                workInfo.outputData.getInt(ImageProcessingWorker.RESULT_REMAINING, 0)
+                            )
                         }
                         WorkInfo.State.FAILED -> {
                             onClassificationError()
@@ -1061,6 +1055,14 @@ fun FolderCard(
                 )
             }
         }
+    }
+}
+
+private fun classificationSummary(context: Context, remaining: Int): String {
+    return if (remaining > 0) {
+        context.getString(R.string.classification_remaining, remaining)
+    } else {
+        context.getString(R.string.classification_completed)
     }
 }
 
