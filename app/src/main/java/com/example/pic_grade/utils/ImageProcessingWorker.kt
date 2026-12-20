@@ -3,7 +3,6 @@ import com.picgrade.feature_duplicates.domain.DuplicateDetector
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
-import com.example.pic_grade.utils.classifyPipeline
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
@@ -18,6 +17,7 @@ import androidx.work.workDataOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.security.MessageDigest
@@ -164,6 +164,7 @@ class ImageProcessingWorker(
         val classificationResults = CLASSIFICATION_CATEGORIES
             .associateWith { mutableListOf<Uri>() }
             .toMutableMap()
+        val classifier = PhotoClassifier(applicationContext)
         try {
             val maxImages = 30
             val imageUris = getDeviceImages().take(maxImages)
@@ -175,31 +176,33 @@ class ImageProcessingWorker(
             for (batch in imageUris.chunked(BATCH_SIZE)) {
                 cleanupMemory()
 
-                val results = batch.map { uri ->
-                    async {
-                        var bmp: Bitmap? = null
-                        try {
-                            val source = ImageDecoder.createSource(applicationContext.contentResolver, uri)
+                val results = coroutineScope {
+                    batch.map { uri ->
+                        async {
+                            var bmp: Bitmap? = null
+                            try {
+                                val source = ImageDecoder.createSource(applicationContext.contentResolver, uri)
 
-                            val options = ImageDecoder.OnHeaderDecodedListener { decoder, _, _ ->
-                                decoder.setTargetSampleSize(3)
-                                decoder.setMemorySizePolicy(ImageDecoder.MEMORY_POLICY_LOW_RAM)
-                                decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE)
+                                val options = ImageDecoder.OnHeaderDecodedListener { decoder, _, _ ->
+                                    decoder.setTargetSampleSize(3)
+                                    decoder.setMemorySizePolicy(ImageDecoder.MEMORY_POLICY_LOW_RAM)
+                                    decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE)
+                                }
+                                bmp = ImageDecoder.decodeBitmap(source, options)
+
+                                val etiquetaConConf = classifier.classify(bmp)
+
+                                Triple(uri, etiquetaConConf, null)
+                            } catch (e: Exception) {
+                                Log.e(TAG, "Error classifying image $uri", e)
+                                Triple(uri, null, e)
+                            } finally {
+                                bmp?.recycle()
+                                bmp = null
                             }
-                            bmp = ImageDecoder.decodeBitmap(source, options)
-
-                            val etiquetaConConf = classifyPipeline(applicationContext, bmp)
-
-                            Triple(uri, etiquetaConConf, null)
-                        } catch (e: Exception) {
-                            Log.e(TAG, "Error classifying image $uri", e)
-                            Triple(uri, null, e)
-                        } finally {
-                            bmp?.recycle()
-                            bmp = null
                         }
-                    }
-                }.awaitAll()
+                    }.awaitAll()
+                }
 
                 results.forEach { (uri, etiqueta, error) ->
                     processed++
@@ -247,6 +250,8 @@ class ImageProcessingWorker(
         } catch (e: Exception) {
             Log.e(TAG, "Classification error", e)
             Result.failure(workDataOf("error" to e.localizedMessage))
+        } finally {
+            classifier.close()
         }
     }
 

@@ -16,30 +16,47 @@ import kotlin.math.roundToInt
 private val IMAGENET_MEAN = floatArrayOf(0.485f, 0.456f, 0.406f)
 private val IMAGENET_STD = floatArrayOf(0.229f, 0.224f, 0.225f)
 
-fun classifyPipeline(context: Context, bmp: Bitmap): String {
-    val ortEnv = OrtEnvironment.getEnvironment()
+class PhotoClassifier(private val context: Context) : AutoCloseable {
+    private val ortEnv = OrtEnvironment.getEnvironment()
+    private val labels = listOf("Apuntes", "Brillo", "Oscuro", "Dedo", "Borrosa")
+    private val sessionDelegate = lazy { createSession() }
+    private val session by sessionDelegate
 
-    val modelName = "my_model_embedded.onnx"
-    val modelFile = File(context.filesDir, modelName).also { out ->
-        if (!out.exists()) {
-            context.assets.open(modelName).use { inp ->
-                FileOutputStream(out).use { outp ->
-                    inp.copyTo(outp)
+    fun classify(bmp: Bitmap): String =
+        preprocess(bmp).use { tensor ->
+            session.run(mapOf(session.inputNames.first() to tensor)).use { outs ->
+                val positiveProbs = FloatArray(labels.size) { i ->
+                    val fb = (outs[i] as OnnxTensor).floatBuffer
+                    val logitArr = FloatArray(fb.remaining()).also { fb.get(it) }
+                    softmax(logitArr)[0]
+                }
+                selectLabel(positiveProbs)
+            }
+        }
+
+    override fun close() {
+        if (sessionDelegate.isInitialized()) session.close()
+    }
+
+    private fun createSession(): OrtSession {
+        val modelName = "my_model_embedded.onnx"
+        val modelFile = File(context.filesDir, modelName).also { out ->
+            if (!out.exists()) {
+                context.assets.open(modelName).use { inp ->
+                    FileOutputStream(out).use { outp ->
+                        inp.copyTo(outp)
+                    }
                 }
             }
         }
+
+        return SessionOptions().use { options ->
+            options.setIntraOpNumThreads(2)
+            ortEnv.createSession(modelFile.absolutePath, options)
+        }
     }
 
-    val sessionOptions = SessionOptions().apply {
-        setIntraOpNumThreads(2)
-    }
-
-    val session = ortEnv.createSession(modelFile.absolutePath, sessionOptions)
-    val inputName = session.inputNames.first()
-
-    val labels = listOf("Apuntes", "Brillo", "Oscuro", "Dedo", "Borrosa")
-
-    fun preprocess(image: Bitmap): OnnxTensor {
+    private fun preprocess(image: Bitmap): OnnxTensor {
         val targetW = 428
         val targetH = 428
         val shape = longArrayOf(1, 3, targetH.toLong(), targetW.toLong())
@@ -80,14 +97,14 @@ fun classifyPipeline(context: Context, bmp: Bitmap): String {
         return OnnxTensor.createTensor(ortEnv, buf, shape)
     }
 
-    fun softmax(logits: FloatArray): FloatArray {
+    private fun softmax(logits: FloatArray): FloatArray {
         val max = logits.maxOrNull() ?: 0f
         val exps = logits.map { exp((it - max).toDouble()) }
         val sum = exps.sum()
         return exps.map { (it / sum).toFloat() }.toFloatArray()
     }
 
-    fun selectLabel(probs: FloatArray): String {
+    private fun selectLabel(probs: FloatArray): String {
         val brilloUmbral = 0.80f
         val umbral = 0.58f
 
@@ -104,23 +121,5 @@ fun classifyPipeline(context: Context, bmp: Bitmap): String {
             }
         }
         return "${chosen.first} (${(chosen.second * 100).roundToInt()}%)"
-    }
-
-    var tensor: OnnxTensor? = null
-    try {
-        tensor = preprocess(bmp)
-        val positiveProbs = FloatArray(labels.size) { i ->
-            session.run(mapOf(inputName to tensor)).use { outs ->
-                val fb = (outs[i] as OnnxTensor).floatBuffer
-                val logitArr = FloatArray(fb.remaining()).also { fb.get(it) }
-                softmax(logitArr)[0]
-            }
-        }
-        return selectLabel(positiveProbs)
-    } finally {
-        tensor?.close()
-        session.close()
-
-        System.gc()
     }
 }

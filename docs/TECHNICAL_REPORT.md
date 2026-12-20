@@ -100,7 +100,7 @@ flowchart TD
     VM --> W["ImageProcessingWorker<br/>WorkManager"]
     VM --> D["DuplicateDetector"]
     VM --> U["ESRGANModel"]
-    W --> C["classifyPipeline"]
+    W --> C["PhotoClassifier"]
     C --> ORT["ONNX Runtime"]
     U --> ORT
     W --> MS["MediaStore"]
@@ -280,7 +280,7 @@ The model is exported to ONNX in 32-bit floating point and takes about 470 MB. Q
 For each image, the app:
 
 1. Decodes it at reduced size, scales it to 428 × 428 and applies the ImageNet normalization.
-2. Runs the model five times and reads a different head from each run.
+2. Runs the model once and reads the five heads. The model is loaded once for the whole pass.
 3. Applies softmax and the thresholds.
 4. Keeps the most probable label. `Brillo` is chosen only when no other label passes its threshold.
 
@@ -317,6 +317,17 @@ The export left the random layers active, so the ONNX file gives slightly differ
 The exported model matches the original on average, and the effect of normalization is confirmed. `Dedo` is the exception: it scores higher without normalization in this run, with only 30 positive images. These tests ran on a computer with the app's input size.
 
 The corrected classification code was then run on an Android emulator with 40 validation images, eight per label, each with a single condition. It returned the expected label for 37 of them.
+
+### 5.9 Inference speed
+
+The original app ran the model five times per image, reading one head from each run, and loaded the model again for every image. Reading all the heads from a single run and reusing the loaded model gives the same accuracy in much less time:
+
+| | Original | Current |
+|---|---:|---:|
+| Time per image on the emulator | about 8.5 s | about 1.3 s |
+| Validation images with the expected result | 242 of 275 | 242 to 245 of 275 |
+
+The range covers five repetitions, which differ because of the active random layers. Accuracy was measured on a computer with normalized input in both cases. Times come from an Android emulator and will be different on a phone; loading the model adds a few seconds at the start of each pass.
 
 The original design averaged 30 passes to estimate uncertainty. The app does not do this: it uses a single prediction per label.
 
@@ -424,8 +435,6 @@ These were manual functional tests. Inference time, memory and battery use were 
 
 | Limitation | Effect | Possible solution |
 |---|---|---|
-| The model runs five times per image | Classification is slow | Read all five heads from one run |
-| The model is created again for every image | Adds loading time | Reuse the ONNX Runtime session |
 | The classifier takes about 470 MB | Very large app | Quantize, or distill into a smaller backbone |
 | Enhancement reduces the image to 128 × 128 | Detail is lost in larger photos | Process in overlapping tiles |
 | There is no independent test set | Accuracy on other people's photos is unknown | Collect a test set from other devices |
@@ -436,7 +445,7 @@ These were manual functional tests. Inference time, memory and battery use were 
 ## 10. Future work
 
 - Fix the remaining differences between training and deployment described above.
-- Reduce the classifier's size and time per image.
+- Reduce the classifier's size and, with it, its loading time.
 - Process the full gallery and allow deleting in bulk.
 - Add categories and calibrate the thresholds with more varied data.
 - Export the complete DiffusionSR model and measure whether the denoiser justifies its cost.
