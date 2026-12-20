@@ -124,6 +124,26 @@ The app targets Android 13 and later. It has three main screens:
 
 The interface went from paper sketches to digital mock-ups and then to the final implementation. People with different profiles gave feedback at each stage.
 
+![Hand-drawn sketches of the Upscaling, Home and Folders screens](design-sketch.png)
+
+*Paper sketch chosen for the first iteration.*
+
+![Mock-ups of the upscaling, review and folder screens](design-mockup.png)
+
+*Digital mock-up, generated with DALL·E 3 and used as a visual reference.*
+
+![Three onboarding screens explaining swiping, categories and enhancement](app-onboarding.png)
+
+*Onboarding in the final app, in Spanish.*
+
+<p>
+  <img src="app-folders.png" width="24%" alt="Folders screen before classifying">
+  <img src="app-upscaler.png" width="24%" alt="Upscaler screen before choosing an image">
+  <img src="app-menu.png" width="48%" alt="Side menu in the dark and light themes">
+</p>
+
+*Folders, Upscaler and the side menu in both themes.*
+
 ### Choosing a runtime
 
 Training moved from TensorFlow to PyTorch early in the project. On the phone, the first integration used PyTorch Mobile and was later replaced by ONNX Runtime, which was easier to use, better documented and gave better results.
