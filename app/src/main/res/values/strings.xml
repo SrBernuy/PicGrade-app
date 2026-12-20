@@ -1,0 +1,149 @@
+<resources>
+    <string name="app_name">Picgrade</string>
+
+    <string name="drawer_dark_theme">Dark Theme</string>
+    <string name="drawer_language">Language</string>
+    <string name="drawer_help">Help</string>
+    <string name="drawer_space_freed">Space Freed</string>
+
+    <string name="help_title">Picgrade Help</string>
+    <string name="help_content">Picgrade is an image management app that helps you organize and enhance your photos.\n\n
+    • Home Screen: Swipe left to delete images, right to keep them, and up to upscale them.\n
+    • Folders: Browse and manage your photo folders.\n
+    • Upscaler: Enhance your images with AI upscaling technology.\n\n
+    You can change the app theme and language from the drawer menu, and track how much space you\'ve freed by deleting unwanted images.</string>
+    <string name="dialog_close">Close</string>
+
+    <string name="select_image_to_upscale">Select an image to upscale</string>
+    <string name="process_image">Upscale Image</string>
+    <string name="select_new_image">Select New Image</string>
+    <string name="processing_image">Processing image...</string>
+    <string name="model_used">Model: %1$s</string>
+    <string name="original">Original</string>
+    <string name="upscaled">Upscaled</string>
+    <string name="vertical_image">Vertical image</string>
+    <string name="horizontal_image">Horizontal image</string>
+    <string name="aspect_ratio">Aspect ratio: %s</string>
+    <string name="select_upscaling_model">Select upscaling model:</string>
+    <string name="upscaler_own">Own Upscaler</string>
+    <string name="upscaler_professional">Professional Upscaler</string>
+    <string name="processed_with_model">Processed with %1$s model</string>
+    <string name="model_own">Own</string>
+    <string name="model_professional">Professional</string>
+
+    <string name="nav_upscaler">Upscaler</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_folders">Folders</string>
+    <string name="menu">Menu</string>
+
+    <string name="save">Save</string>
+    <string name="discard">Discard</string>
+    <string name="go_to_folders">Go to folders</string>
+    <string name="delete">Delete</string>
+    <string name="upscale">Enhance</string>
+    <string name="retry">Retry</string>
+
+    <string name="no_images_in_folder">No images in this folder</string>
+    <string name="no_folders">No folders</string>
+    <string name="press_classify_button">Press the Classify button to organize your images</string>
+    <string name="images_count">images</string>
+    <string name="back">Back</string>
+    <string name="classify">Classify</string>
+    <string name="folders">Folders</string>
+    <string name="classifying_images">Classifying images...</string>
+    <string name="classification_completed">Classification completed</string>
+    <string name="classification_started">Starting image classification</string>
+    <string name="classification_error">Error classifying images</string>
+    <string name="send_to_home">Send to Home</string>
+    <string name="images_sent_to_home">Images sent to home</string>
+    <string name="classify_images">Classify images</string>
+    <string name="no_images_short">No images</string>
+    <string name="special_folders">Special Folders</string>
+    <string name="category_folders">Category Folders</string>
+
+    <string name="date_range">Filter by Date</string>
+    <string name="select_date_range">Select a date range</string>
+    <string name="start_date">Start date</string>
+    <string name="end_date">End date</string>
+    <string name="select">Select</string>
+    <string name="search_images">Search images</string>
+    <string name="confirm">Confirm</string>
+    <string name="cancel">Cancel</string>
+    <string name="no_images_in_range">No images found in this date range</string>
+    <string name="images_found">Images found: %d</string>
+    <string name="select_dates_to_view">Select a date range to view your images</string>
+    <string name="filter_by_date">Filter by date</string>
+    <string name="date_range_error">Start date must be before end date</string>
+    <string name="no_images_to_send">No images to send to home</string>
+    <string name="loading_images">Loading images...</string>
+    <string name="select_both_dates">Please select both start and end dates</string>
+    <string name="no_images_in_date_range">No images found in the selected date range</string>
+
+    <string name="permission_error">Storage permission denied</string>
+    <string name="storage_error">Error accessing storage</string>
+    <string name="unknown_error">Unknown error occurred</string>
+    <string name="permission_error_send">Permission denied while sending images</string>
+    <string name="storage_error_send">Error accessing storage while sending images</string>
+    <string name="unknown_error_send">Error occurred while sending images</string>
+
+    <string name="duplicates">Duplicate Images</string>
+    <string name="similar_images">Similar Images</string>
+    <string name="find_duplicates">Find and clean up duplicates</string>
+    <string name="select_to_delete">Select images to delete. Keep at least one image from each group.</string>
+    <string name="scan_for_duplicates">Scan For Duplicates</string>
+    <string name="finding_duplicates">Finding duplicate images...</string>
+    <string name="no_duplicates_found">No duplicate images found</string>
+    <string name="tap_scan_button">Tap the scan button to search for similar images</string>
+    <string name="similar_images_count">%d Similar Images</string>
+    <string name="tap_to_review">Tap to review and clean up</string>
+    <string name="images_selected">%d selected</string>
+    <string name="delete_selected">Delete Selected</string>
+
+    <string name="no_images_to_review">No images to review</string>
+    <string name="classify_and_send_description">Classify your images and send them from a folder to review them here</string>
+
+    <string name="cd_add_image">Add Image</string>
+    <string name="cd_original_image">Original Image</string>
+    <string name="cd_upscaled_image">Upscaled Image</string>
+    <string name="cd_save">Save</string>
+    <string name="cd_discard">Discard</string>
+    <string name="cd_send_to_home">Send to Home</string>
+    <string name="cd_scan">Scan</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_delete">Delete</string>
+
+    <string name="drawer_subtitle">Smart Image Management</string>
+    <string name="drawer_help_subtitle">Get more information about the app</string>
+    <string name="theme_dark_enabled">Dark mode enabled</string>
+    <string name="theme_light_enabled">Light mode enabled</string>
+    <string name="version_info">Pic Grade v1.0.5</string>
+
+    <string name="no_valid_images">The images could not be processed</string>
+    <string name="select_start_date">Select start date</string>
+    <string name="select_end_date">Select end date</string>
+    <string name="try_different_dates">Try to select different data range</string>
+    <string name="change_dates">Change dates</string>
+    <string name="start">Start</string>
+    <string name="end">End</string>
+    <string name="date_range_explanation">Select an image range to view the photos of that period</string>
+
+    <string name="upscaler_title">Image Upscaler</string>
+    <string name="select_image">Select Image</string>
+    <string name="tap_to_browse">Tap to browse your gallery</string>
+
+    <string name="image_saved_successfully">Image saved successfully</string>
+
+    <string name="onboarding_home_title">Swipe and Sort Images</string>
+    <string name="onboarding_home_description">Swipe left to delete, swipe right to keep, and swipe up to enhance your images with our upscaler.</string>
+
+    <string name="onboarding_folders_title">Organize by Categories</string>
+    <string name="onboarding_folders_description">Group similar images automatically using our smart classification. Find duplicates and filter by date to clean up your gallery.</string>
+
+    <string name="onboarding_upscaler_title">Enhance Your Photos</string>
+    <string name="onboarding_upscaler_description">Transform low-quality images into sharp, detailed pictures with our advanced AI upscaler technology.</string>
+
+    <string name="get_started">Get Started</string>
+    <string name="next">Next</string>
+    <string name="skip">Skip</string>
+
+</resources>

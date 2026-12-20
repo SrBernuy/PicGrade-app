@@ -1,0 +1,15 @@
+*.iml
+.gradle/
+.kotlin/
+.idea/
+.cursor/
+.DS_Store
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+local.properties
+*.log
+*.jks
+*.keystore
+app/src/main/assets/my_model_embedded.onnx

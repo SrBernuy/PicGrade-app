@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Picgrade</string>
+
+    <string name="drawer_dark_theme">Tema Oscuro</string>
+    <string name="drawer_language">Idioma</string>
+    <string name="drawer_help">Ayuda</string>
+    <string name="drawer_space_freed">Espacio Liberado</string>
+
+    <string name="help_title">Ayuda de Picgrade</string>
+    <string name="help_content">Picgrade es una aplicación de gestión de imágenes que te ayuda a organizar y mejorar tus fotos.\n\n
+    • Pantalla Principal: Desliza a la izquierda para eliminar imágenes, a la derecha para conservarlas y hacia arriba para mejorarlas.\n
+    • Carpetas: Navega y gestiona tus carpetas de fotos.\n
+    • Mejorador: Mejora tus imágenes con tecnología de ampliación por IA.\n\n
+    Puedes cambiar el tema y el idioma de la aplicación desde el menú lateral, y hacer un seguimiento del espacio que has liberado al eliminar imágenes no deseadas.</string>
+    <string name="dialog_close">Cerrar</string>
+
+    <string name="select_image_to_upscale">Selecciona una imagen para mejorar</string>
+    <string name="process_image">Mejorar Imagen</string>
+    <string name="select_new_image">Seleccionar Nueva Imagen</string>
+    <string name="processing_image">Procesando imagen...</string>
+    <string name="model_used">Modelo: %1$s</string>
+    <string name="original">Original</string>
+    <string name="upscaled">Mejorada</string>
+    <string name="vertical_image">Imagen vertical</string>
+    <string name="horizontal_image">Imagen horizontal</string>
+    <string name="aspect_ratio">Relación de aspecto: %s</string>
+    <string name="select_upscaling_model">Selecciona el modelo de mejora:</string>
+    <string name="upscaler_own">Upscaler Propio</string>
+    <string name="upscaler_professional">Upscaler Profesional</string>
+    <string name="processed_with_model">Procesado con modelo %1$s</string>
+    <string name="model_own">Propio</string>
+    <string name="model_professional">Profesional</string>
+
+    <string name="nav_upscaler">Mejorador</string>
+    <string name="nav_home">Inicio</string>
+    <string name="nav_folders">Carpetas</string>
+    <string name="menu">Menú</string>
+
+    <string name="save">Guardar</string>
+    <string name="discard">Descartar</string>
+    <string name="go_to_folders">Ir a carpetas</string>
+    <string name="delete">Eliminar</string>
+    <string name="upscale">Mejorar</string>
+    <string name="retry">Reintentar</string>
+
+    <string name="no_images_in_folder">No hay imágenes en esta carpeta</string>
+    <string name="no_folders">No hay carpetas</string>
+    <string name="press_classify_button">Presiona el botón Clasificar para organizar tus imágenes</string>
+    <string name="images_count">imágenes</string>
+    <string name="back">Atrás</string>
+    <string name="classify">Clasificar</string>
+    <string name="folders">Carpetas</string>
+    <string name="classifying_images">Clasificando imágenes...</string>
+    <string name="classification_completed">Clasificación completada</string>
+    <string name="classification_started">Iniciando clasificación de imágenes</string>
+    <string name="classification_error">Error al clasificar imágenes</string>
+    <string name="send_to_home">Enviar a inicio</string>
+    <string name="images_sent_to_home">Imágenes enviadas a inicio</string>
+    <string name="classify_images">Clasificar imágenes</string>
+    <string name="no_images_short">Sin imágenes</string>
+    <string name="special_folders">Carpetas Especiales</string>
+    <string name="category_folders">Carpetas de Categoría</string>
+
+    <string name="date_range">Filtrar por Fecha</string>
+    <string name="select_date_range">Selecciona un rango de fechas</string>
+    <string name="start_date">Fecha de inicio</string>
+    <string name="end_date">Fecha de fin</string>
+    <string name="select">Seleccionar</string>
+    <string name="search_images">Buscar imágenes</string>
+    <string name="confirm">Confirmar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="no_images_in_range">No se encontraron imágenes en este rango de fechas</string>
+    <string name="images_found">Imágenes encontradas: %d</string>
+    <string name="select_dates_to_view">Selecciona un rango de fechas para ver tus imágenes</string>
+    <string name="filter_by_date">Filtrar por fecha</string>
+    <string name="date_range_error">La fecha de inicio debe ser anterior a la fecha de fin</string>
+    <string name="no_images_to_send">No hay imágenes para enviar al inicio</string>
+    <string name="loading_images">Cargando imágenes...</string>
+    <string name="select_both_dates">Por favor selecciona ambas fechas</string>
+    <string name="no_images_in_date_range">No se encontraron imágenes en el rango de fechas seleccionado</string>
+
+    <string name="permission_error">Permiso de almacenamiento denegado</string>
+    <string name="storage_error">Error al acceder al almacenamiento</string>
+    <string name="unknown_error">Ocurrió un error desconocido</string>
+    <string name="permission_error_send">Permiso denegado al enviar imágenes</string>
+    <string name="storage_error_send">Error al acceder al almacenamiento al enviar imágenes</string>
+    <string name="unknown_error_send">Ocurrió un error al enviar imágenes</string>
+
+    <string name="duplicates">Imágenes Duplicadas</string>
+    <string name="similar_images">Imágenes Similares</string>
+    <string name="find_duplicates">Encontrar y limpiar duplicados</string>
+    <string name="select_to_delete">Selecciona imágenes para eliminar. Conserva al menos una imagen de cada grupo.</string>
+    <string name="scan_for_duplicates">Buscar Duplicados</string>
+    <string name="finding_duplicates">Buscando imágenes duplicadas...</string>
+    <string name="no_duplicates_found">No se encontraron imágenes duplicadas</string>
+    <string name="tap_scan_button">Toca el botón de escaneo para buscar imágenes similares</string>
+    <string name="similar_images_count">%d Imágenes Similares</string>
+    <string name="tap_to_review">Toca para revisar y limpiar</string>
+    <string name="images_selected">%d seleccionadas</string>
+    <string name="delete_selected">Eliminar Seleccionadas</string>
+
+    <string name="no_images_to_review">No hay imágenes para revisar</string>
+    <string name="classify_and_send_description">Clasifica tus imágenes y envíalas desde una carpeta para revisarlas aquí</string>
+
+    <string name="cd_add_image">Añadir Imagen</string>
+    <string name="cd_original_image">Imagen Original</string>
+    <string name="cd_upscaled_image">Imagen Mejorada</string>
+    <string name="cd_save">Guardar</string>
+    <string name="cd_discard">Descartar</string>
+    <string name="cd_send_to_home">Enviar a Inicio</string>
+    <string name="cd_scan">Escanear</string>
+    <string name="cd_back">Atrás</string>
+    <string name="cd_delete">Eliminar</string>
+
+    <string name="drawer_subtitle">Gestión de imágenes inteligente</string>
+    <string name="drawer_help_subtitle">Obtén más información sobre la app</string>
+    <string name="theme_dark_enabled">Modo oscuro activado</string>
+    <string name="theme_light_enabled">Modo claro activado</string>
+    <string name="version_info">Pic Grade v1.0.5</string>
+
+    <string name="no_valid_images">No se pudieron procesar las imágenes seleccionadas</string>
+    <string name="select_start_date">Seleccione fecha de inicio</string>
+    <string name="select_end_date">Seleccione fecha de fin</string>
+    <string name="try_different_dates">Prueba a seleccionar un rango de fechas diferente</string>
+    <string name="change_dates">Cambiar fechas</string>
+    <string name="start">Inicio</string>
+    <string name="end">Fin</string>
+    <string name="date_range_explanation">Selecciona un rango de fechas para encontrar imágenes tomadas durante ese período</string>
+
+    <string name="upscaler_title">Upscaler de imagenes</string>
+    <string name="select_image">Selecciona imagen</string>
+    <string name="tap_to_browse">Toca para buscar en tu galeria</string>
+
+    <string name="image_saved_successfully">Imagen guardada correctamente</string>
+
+    <string name="onboarding_home_title">Desliza y Ordena Imágenes</string>
+    <string name="onboarding_home_description">Desliza a la izquierda para eliminar, a la derecha para conservar y hacia arriba para mejorar tus imágenes con nuestro escalador.</string>
+
+    <string name="onboarding_folders_title">Organiza por Categorías</string>
+    <string name="onboarding_folders_description">Agrupa imágenes similares automáticamente usando nuestra clasificación inteligente. Encuentra duplicados y filtra por fecha para limpiar tu galería.</string>
+
+    <string name="onboarding_upscaler_title">Mejora Tus Fotos</string>
+    <string name="onboarding_upscaler_description">Transforma imágenes de baja calidad en fotos nítidas y detalladas con nuestra avanzada tecnología de escalado por IA.</string>
+
+    <string name="get_started">Comenzar</string>
+    <string name="next">Siguiente</string>
+    <string name="skip">Omitir</string>
+
+</resources>
