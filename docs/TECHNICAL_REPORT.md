@@ -17,6 +17,7 @@ This report covers the research, design, training and evaluation behind PicGrade
 9. [Discussion and known limitations](#9-discussion-and-known-limitations)
 10. [Future work](#10-future-work)
 11. [References](#11-references)
+12. [Appendix: original figures](#12-appendix-original-figures)
 
 ## 1. Problem
 
@@ -144,6 +145,23 @@ The interface went from paper sketches to digital mock-ups and then to the final
 
 *Folders, Upscaler and the side menu in both themes.*
 
+![Upscaler, Home and Folders screens](app-final-interface.jpg)
+
+*The three main screens, in the dark and light themes.*
+
+<p>
+  <img src="app-home.jpg" width="24%" alt="Home screen with a photo of notes to review">
+  <img src="app-swipe-delete.jpg" width="24%" alt="Swiping a photo left to delete it">
+  <img src="app-swipe-keep.jpg" width="24%" alt="Swiping a photo right to keep it">
+  <img src="app-swipe-enhance.jpg" width="24%" alt="Swiping a photo up to enhance it">
+</p>
+
+*Home, and the gestures to delete, keep and enhance.*
+
+![Date filter without results and with 11 photos found](app-date-range.jpg)
+
+*Date filter, with and without results.*
+
 ### Choosing a runtime
 
 Training moved from TensorFlow to PyTorch early in the project. On the phone, the first integration used PyTorch Mobile and was later replaced by ONNX Runtime, which was easier to use, better documented and gave better results.
@@ -190,7 +208,11 @@ The dataset has 1,379 images, labelled by hand with a purpose-built tool.
 | `Dedo` | 138 | 10.0% |
 | `Borrosa` | 400 | 29.0% |
 
-The images are not published because they include personal photos.
+The full dataset is not published because it includes personal photos. This is a small sample, with one image blurred for privacy:
+
+![Grid of 20 sample images: notes, blurry, overexposed, finger-covered and dark photos](dataset-classifier-sample.jpg)
+
+*From top to bottom: notes, then blurry, overexposed, finger-covered and dark photos.*
 
 ### 5.4 Training
 
@@ -242,6 +264,14 @@ The app raises the thresholds to 0.80 for `Brillo` and 0.58 for the rest. With t
 
 > [!IMPORTANT]
 > The same validation set was used to choose the best epoch, and there is no separate test set. These figures are probably optimistic for photos from other people and devices.
+
+The images below come from the desktop tool used to inspect predictions. `background` means that the condition was not detected.
+
+![Photo with glare, classified as Brillo with 99.8% confidence](classifier-result-glare.jpg)
+
+![Photo of notes and its classification](classifier-result-notes.jpg)
+
+![Landscape partly covered by a finger and its classification](classifier-result-finger.jpg)
 
 ### 5.6 Deployment
 
@@ -322,6 +352,10 @@ flowchart TD
 
 **Only the upsampler runs in the app.** The export script leaves out the denoiser and the sampler, so the published `esrgan_lite.onnx` enlarges the image in a single pass. It has 3.9 million parameters and takes 15.8 MB. Despite its file name, it is not an ESRGAN model.
 
+![Grid of 20 sample images with varied scenes, objects and people](dataset-upscaler-sample.jpg)
+
+*Sample of the training data.*
+
 Training was limited by the hardware available, and its output does not reach the quality of the pre-trained model.
 
 ### 6.2 Real-ESRGAN General x4v3
@@ -336,6 +370,17 @@ The project's own model was also trained on inputs between −1 and 1, while the
 
 No objective metrics, such as PSNR, SSIM or LPIPS, were recorded for either model. The comparison between them was visual.
 
+![The same photo: original, enhanced with the professional model and enhanced with the project's own model](upscaler-comparison.jpg)
+
+*Left to right: original, Real-ESRGAN (labelled "profesional") and the project's own model (labelled "propio").*
+
+<p>
+  <img src="app-upscaler-models.jpg" width="30%" alt="Choosing between the two enhancement models">
+  <img src="app-upscaler-result.jpg" width="30%" alt="Before and after comparison with a slider">
+</p>
+
+*Choosing a model and comparing the result in the app.*
+
 ## 7. Duplicate detection
 
 Finding duplicates does not use a neural network. Each image is reduced to a 64-pixel thumbnail and described with 40 values:
@@ -347,6 +392,10 @@ Two images are grouped when the cosine similarity of their descriptors is at lea
 
 Descriptors are computed in parallel, but every pair is compared, so the cost grows with the square of the number of images. Very large galleries would need an index or a first filter.
 
+<img src="app-duplicates.jpg" width="30%" alt="Duplicates screen with a group of two similar photos">
+
+*A group of similar images in the app.*
+
 ## 8. Testing
 
 Three end-to-end tests covered the main flows:
@@ -356,6 +405,10 @@ Three end-to-end tests covered the main flows:
 | 1 | Classify images and browse the resulting folders | Passed |
 | 2 | Send a folder to Home and delete a photo by swiping left | Passed |
 | 3 | Change language and theme, open the help, and check the space freed | Passed |
+
+![Folders before, during and after classification](app-classification-flow.jpg)
+
+*Test 1: before, during and after classification.*
 
 The app was tried on physical phones and emulators with different screen sizes, including a foldable. Several people also used it to check that the gestures and navigation were clear.
 
@@ -411,3 +464,23 @@ These were manual functional tests. Inference time, memory and battery use were 
 18. Song, Meng and Ermon. *Denoising Diffusion Implicit Models*. 2020. [arXiv:2010.02502](https://arxiv.org/abs/2010.02502)
 19. Simonyan and Zisserman. *Very Deep Convolutional Networks for Large-Scale Image Recognition*. 2014. [arXiv:1409.1556](https://arxiv.org/abs/1409.1556)
 20. Qualcomm. *Real-ESRGAN-General-x4v3*. [Hugging Face](https://huggingface.co/qualcomm/Real-ESRGAN-General-x4v3)
+
+## 12. Appendix: original figures
+
+These figures from the original project documentation are in Spanish.
+
+![Gantt chart of the project, from January to May](project-timeline.jpg)
+
+*Project timeline.*
+
+![Use case diagram](use-cases-es.jpg)
+
+*Use cases.*
+
+![Classifier architecture diagram](classifier-architecture-es.jpg)
+
+*Classifier architecture. Section 5 describes how the app uses it.*
+
+![DiffusionSR architecture diagram](upscaler-architecture-es.jpg)
+
+*Complete DiffusionSR design. The app uses only the upsampler, as section 6.1 explains.*
